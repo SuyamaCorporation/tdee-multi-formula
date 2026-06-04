@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TDEE計算機（3公式比較）</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<div class="max-w-2xl mx-auto p-4">
+  <h1 class="text-2xl font-bold text-center text-emerald-700 mb-1">TDEE 計算機（3公式同時比較）</h1>
+  <p class="text-center text-gray-500 text-sm mb-6">Mifflin-St Jeor / Harris-Benedict / Katch-McArdle</p>
+
+  <div class="bg-white rounded-xl shadow p-5 mb-4">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">性別</label>
+        <select id="sex" class="w-full border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          <option value="male">男性</option>
+          <option value="female">女性</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">年齢</label>
+        <input id="age" type="number" min="15" max="90" value="30" class="w-full border rounded-lg px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">身長 (cm)</label>
+        <input id="height" type="number" min="100" max="250" value="170" class="w-full border rounded-lg px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">体重 (kg)</label>
+        <input id="weight" type="number" min="30" max="300" value="65" class="w-full border rounded-lg px-2 py-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-emerald-400">
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">体脂肪率 (%) <span class="text-gray-400">任意</span></label>
+        <input id="bf" type="number" min="3" max="60" placeholder="例: 20（Katch-McArdle用）" class="w-full border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">活動レベル</label>
+        <select id="activity" class="w-full border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          <option value="1.2">座り仕事中心（ほぼ運動なし）</option>
+          <option value="1.375">軽い運動（週1-3回）</option>
+          <option value="1.55" selected>中程度の運動（週3-5回）</option>
+          <option value="1.725">ハードな運動（週6-7回）</option>
+          <option value="1.9">非常にハード（毎日2回・肉体労働）</option>
+        </select>
+      </div>
+    </div>
+    <button onclick="calculate()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-lg transition">計算する</button>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+      <div class="bg-blue-50 border border-blue-300 rounded-xl p-4 text-center">
+        <div class="text-xs font-semibold text-blue-600 mb-1">Mifflin-St Jeor</div>
+        <div class="text-xs text-gray-500 mb-2">BMR</div>
+        <div id="mj-bmr" class="text-lg font-bold text-blue-700 mb-1"></div>
+        <div class="text-xs text-gray-500 mb-1">TDEE</div>
+        <div id="mj-tdee" class="text-2xl font-bold text-blue-800"></div>
+        <div class="text-xs text-gray-400 mt-1">kcal/日</div>
+        <div class="text-xs text-blue-600 mt-2 bg-blue-100 rounded px-1 py-0.5">現代標準公式</div>
+      </div>
+      <div class="bg-purple-50 border border-purple-300 rounded-xl p-4 text-center">
+        <div class="text-xs font-semibold text-purple-600 mb-1">Harris-Benedict</div>
+        <div class="text-xs text-gray-500 mb-2">BMR</div>
+        <div id="hb-bmr" class="text-lg font-bold text-purple-700 mb-1"></div>
+        <div class="text-xs text-gray-500 mb-1">TDEE</div>
+        <div id="hb-tdee" class="text-2xl font-bold text-purple-800"></div>
+        <div class="text-xs text-gray-400 mt-1">kcal/日</div>
+        <div class="text-xs text-purple-600 mt-2 bg-purple-100 rounded px-1 py-0.5">古典的公式（改訂版）</div>
+      </div>
+      <div id="km-card" class="bg-orange-50 border border-orange-300 rounded-xl p-4 text-center">
+        <div class="text-xs font-semibold text-orange-600 mb-1">Katch-McArdle</div>
+        <div class="text-xs text-gray-500 mb-2">BMR</div>
+        <div id="km-bmr" class="text-lg font-bold text-orange-700 mb-1"></div>
+        <div class="text-xs text-gray-500 mb-1">TDEE</div>
+        <div id="km-tdee" class="text-2xl font-bold text-orange-800"></div>
+        <div class="text-xs text-gray-400 mt-1">kcal/日</div>
+        <div class="text-xs text-orange-600 mt-2 bg-orange-100 rounded px-1 py-0.5">体脂肪率使用</div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow p-4 mb-4">
+      <h3 class="font-semibold text-gray-700 mb-3">目標カロリー目安（Mifflin-St Jeor基準）</h3>
+      <div id="goal-table" class="space-y-2"></div>
+    </div>
+
+    <div class="bg-yellow-50 border border-yellow-300 rounded-xl p-4 text-sm text-yellow-800">
+      <strong>⚠️ 注意:</strong> 本ツールは参考値の提供を目的としています。医学的助言ではありません。食事制限・増量プログラムの開始にあたっては、必ず医師・管理栄養士にご相談ください。
+    </div>
+  </div>
+</div>
+
+<script>
+const GOALS = [
+  { label: '急速減量（-1kg/週）', delta: -1000, color: 'text-red-600' },
+  { label: '緩やか減量（-0.5kg/週）', delta: -500, color: 'text-orange-600' },
+  { label: '体重維持', delta: 0, color: 'text-green-700' },
+  { label: '緩やか増量（+0.5kg/週）', delta: 500, color: 'text-blue-600' },
+  { label: 'バルクアップ（+1kg/週）', delta: 1000, color: 'text-purple-600' },
+];
+
+function mifflinBMR(sex, age, h, w) {
+  if (sex === 'male') return 10 * w + 6.25 * h - 5 * age + 5;
+  return 10 * w + 6.25 * h - 5 * age - 161;
+}
+function harrisBMR(sex, age, h, w) {
+  if (sex === 'male') return 88.362 + 13.397 * w + 4.799 * h - 5.677 * age;
+  return 447.593 + 9.247 * w + 3.098 * h - 4.330 * age;
+}
+function katchBMR(w, bf) {
+  const lbm = w * (1 - bf / 100);
+  return 370 + 21.6 * lbm;
+}
+
+function calculate() {
+  const sex    = document.getElementById('sex').value;
+  const age    = parseFloat(document.getElementById('age').value);
+  const h      = parseFloat(document.getElementById('height').value);
+  const w      = parseFloat(document.getElementById('weight').value);
+  const bf     = parseFloat(document.getElementById('bf').value);
+  const act    = parseFloat(document.getElementById('activity').value);
+
+  if ([age,h,w].some(isNaN)) { alert('年齢・身長・体重を入力してください。'); return; }
+
+  const mjBMR  = mifflinBMR(sex, age, h, w);
+  const hbBMR  = harrisBMR(sex, age, h, w);
+  const mjTDEE = Math.round(mjBMR * act);
+  const hbTDEE = Math.round(hbBMR * act);
+
+  document.getElementById('mj-bmr').textContent  = Math.round(mjBMR);
+  document.getElementById('mj-tdee').textContent = mjTDEE;
+  document.getElementById('hb-bmr').textContent  = Math.round(hbBMR);
+  document.getElementById('hb-tdee').textContent = hbTDEE;
+
+  const kmCard = document.getElementById('km-card');
+  if (!isNaN(bf) && bf > 0) {
+    const kmBMR  = katchBMR(w, bf);
+    const kmTDEE = Math.round(kmBMR * act);
+    document.getElementById('km-bmr').textContent  = Math.round(kmBMR);
+    document.getElementById('km-tdee').textContent = kmTDEE;
+    kmCard.classList.remove('opacity-40');
+    document.getElementById('km-bmr').parentElement.querySelector('.text-xs.text-orange-600').textContent = '体脂肪率使用（最精度）';
+  } else {
+    document.getElementById('km-bmr').textContent  = '—';
+    document.getElementById('km-tdee').textContent = '—';
+    kmCard.classList.add('opacity-40');
+  }
+
+  const goalTable = document.getElementById('goal-table');
+  goalTable.innerHTML = GOALS.map(g => {
+    const kcal = mjTDEE + g.delta;
+    return `<div class="flex justify-between items-center py-1 border-b last:border-0">
+      <span class="text-sm text-gray-700">${g.label}</span>
+      <span class="font-bold ${g.color}">${kcal} kcal/日</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('result').classList.remove('hidden');
+
+  localStorage.setItem('app-factory-tdee-multi-formula-v1', JSON.stringify({ sex, age, h, w, bf: bf||'', act, ts: Date.now() }));
+}
+
+(function restore() {
+  const saved = localStorage.getItem('app-factory-tdee-multi-formula-v1');
+  if (!saved) return;
+  try {
+    const d = JSON.parse(saved);
+    if (d.sex) document.getElementById('sex').value = d.sex;
+    if (d.age) document.getElementById('age').value = d.age;
+    if (d.h)   document.getElementById('height').value = d.h;
+    if (d.w)   document.getElementById('weight').value = d.w;
+    if (d.bf)  document.getElementById('bf').value = d.bf;
+    if (d.act) document.getElementById('activity').value = d.act;
+    calculate();
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
